@@ -2099,7 +2099,7 @@ void QtHost::PrintCommandLineHelp(const std::string_view progname)
 	std::fprintf(stderr, "  -version: Displays version information and exits.\n");
 	std::fprintf(stderr, "  -batch: Enables batch mode (exits after shutting down).\n");
 	std::fprintf(stderr, "  -nogui: Hides main window while running (implies batch mode).\n");
-	std::fprintf(stderr, "  -cfgpath <path>: Overrides the data directory path. Relative paths are resolved from the PCSX2 directory. Cannot be used with portable mode.\n");
+	std::fprintf(stderr, "  -cfgpath <path>: Overrides the data directory path. Path must be absolute. Cannot be used with portable mode.\n");
 	std::fprintf(stderr, "  -portable: Force enable portable mode to store data in local PCSX2 path instead of the default configuration path.\n");
 	std::fprintf(stderr, "  -elf <file>: Overrides the boot ELF with the specified filename.\n");
 	std::fprintf(stderr, "  -gameargs <string>: passes the specified quoted space-delimited string of launch arguments.\n");
@@ -2176,7 +2176,7 @@ bool QtHost::ParseCommandLineOptions(const QStringList& args, std::shared_ptr<VM
 			}
 			else if (CHECK_ARG_PARAM(QStringLiteral("-cfgpath")))
 			{
-				const std::string path = StringUtil::StripWhitespace((++it)->toStdString());
+				const std::string path(StringUtil::StripWhitespace((++it)->toStdString()));
 				if (path.empty())
 				{
 					QMessageBox::critical(nullptr, QStringLiteral("Error"), QStringLiteral("Invalid parameter: '-cfgpath' requires a non-empty directory path."));

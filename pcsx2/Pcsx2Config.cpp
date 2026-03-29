@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "common/CocoaTools.h"
+#include "common/Error.h"
 #include "common/FileSystem.h"
 #include "common/Path.h"
 #include "common/SettingsInterface.h"
@@ -2210,8 +2211,13 @@ bool EmuFolders::SetDataDirectory(Error* error)
 			return false;
 		}
 
-		DataRoot = Path::Canonicalize(Path::IsAbsolute(EmuConfig.OverrideDataRoot) ? EmuConfig.OverrideDataRoot :
-			Path::Combine(AppRoot, EmuConfig.OverrideDataRoot));
+		if (!Path::IsAbsolute(EmuConfig.OverrideDataRoot))
+		{
+			Error::SetStringView(error, "-cfgpath must be an absolute path.");
+			return false;
+		}
+
+		DataRoot = Path::Canonicalize(EmuConfig.OverrideDataRoot);
 		Console.WriteLnFmt("Using data root override from command line: {}", DataRoot);
 	}
 	else if (!ShouldUsePortableMode())
