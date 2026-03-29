@@ -1,0 +1,6 @@
+build/
+deps-build/
+.ccache/
+ci-artifacts/
+PCSX2.AppDir/
+*.AppImage
