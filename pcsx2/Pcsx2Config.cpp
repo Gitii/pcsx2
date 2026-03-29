@@ -2087,6 +2087,7 @@ void Pcsx2Config::CopyRuntimeConfig(Pcsx2Config& cfg)
 	CurrentBlockdump = std::move(cfg.CurrentBlockdump);
 	CurrentIRX = std::move(cfg.CurrentIRX);
 	CurrentGameArgs = std::move(cfg.CurrentGameArgs);
+	OverrideDataRoot = std::move(cfg.OverrideDataRoot);
 	CurrentAspectRatio = cfg.CurrentAspectRatio;
 	CurrentCustomAspectRatio = cfg.CurrentCustomAspectRatio;
 	IsPortableMode = cfg.IsPortableMode;
@@ -2198,7 +2199,22 @@ std::string EmuFolders::GetPortableModePath()
 
 bool EmuFolders::SetDataDirectory(Error* error)
 {
-	if (!ShouldUsePortableMode())
+	DataRoot.clear();
+	Settings.clear();
+
+	if (!EmuConfig.OverrideDataRoot.empty())
+	{
+		if (ShouldUsePortableMode())
+		{
+			Error::SetStringView(error, "Cannot use -cfgpath with portable mode.");
+			return false;
+		}
+
+		DataRoot = Path::Canonicalize(Path::IsAbsolute(EmuConfig.OverrideDataRoot) ? EmuConfig.OverrideDataRoot :
+			Path::Combine(AppRoot, EmuConfig.OverrideDataRoot));
+		Console.WriteLnFmt("Using data root override from command line: {}", DataRoot);
+	}
+	else if (!ShouldUsePortableMode())
 	{
 #if defined(_WIN32)
 		// On Windows, use My Documents\PCSX2 to match old installs.

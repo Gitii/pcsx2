@@ -1299,14 +1299,27 @@ bool QtHost::InitializeConfig()
 	if (!EmuFolders::SetDataDirectory(&error))
 	{
 		// no point translating, config isn't loaded
-		QMessageBox::critical(
-			nullptr, QStringLiteral("PCSX2"),
-			QStringLiteral("Failed to create data directory at path\n\n%1\n\n"
-						   "The error was: %2\n"
-						   "Please ensure this directory is writable. You can also try portable mode "
-						   "by creating portable.txt in the same directory you installed PCSX2 into.")
+		QString message;
+		if (EmuFolders::DataRoot.empty())
+		{
+			message = QStringLiteral("Failed to initialize data directory.\n\nThe error was: %1")
+				.arg(QString::fromStdString(error.GetDescription()));
+		}
+		else
+		{
+			message = QStringLiteral("Failed to initialize data directory at path\n\n%1\n\nThe error was: %2")
 				.arg(QString::fromStdString(EmuFolders::DataRoot))
-				.arg(QString::fromStdString(error.GetDescription())));
+				.arg(QString::fromStdString(error.GetDescription()));
+		}
+
+		if (EmuConfig.OverrideDataRoot.empty() && !EmuConfig.IsPortableMode &&
+			!FileSystem::FileExists(Path::Combine(EmuFolders::AppRoot, "portable.ini").c_str()) &&
+			!FileSystem::FileExists(Path::Combine(EmuFolders::AppRoot, "portable.txt").c_str()))
+		{
+			message += QStringLiteral("\n\nPlease ensure this directory is writable. You can also try portable mode by creating portable.txt in the same directory you installed PCSX2 into.");
+		}
+
+		QMessageBox::critical(nullptr, QStringLiteral("PCSX2"), message);
 		return false;
 	}
 
@@ -2086,6 +2099,7 @@ void QtHost::PrintCommandLineHelp(const std::string_view progname)
 	std::fprintf(stderr, "  -version: Displays version information and exits.\n");
 	std::fprintf(stderr, "  -batch: Enables batch mode (exits after shutting down).\n");
 	std::fprintf(stderr, "  -nogui: Hides main window while running (implies batch mode).\n");
+	std::fprintf(stderr, "  -cfgpath <path>: Overrides the data directory path. Relative paths are resolved from the PCSX2 directory. Cannot be used with portable mode.\n");
 	std::fprintf(stderr, "  -portable: Force enable portable mode to store data in local PCSX2 path instead of the default configuration path.\n");
 	std::fprintf(stderr, "  -elf <file>: Overrides the boot ELF with the specified filename.\n");
 	std::fprintf(stderr, "  -gameargs <string>: passes the specified quoted space-delimited string of launch arguments.\n");
@@ -2158,6 +2172,18 @@ bool QtHost::ParseCommandLineOptions(const QStringList& args, std::shared_ptr<VM
 			{
 				s_batch_mode = true;
 				s_nogui_mode = true;
+				continue;
+			}
+			else if (CHECK_ARG_PARAM(QStringLiteral("-cfgpath")))
+			{
+				const std::string path = StringUtil::StripWhitespace((++it)->toStdString());
+				if (path.empty())
+				{
+					QMessageBox::critical(nullptr, QStringLiteral("Error"), QStringLiteral("Invalid parameter: '-cfgpath' requires a non-empty directory path."));
+					return false;
+				}
+
+				EmuConfig.OverrideDataRoot = path;
 				continue;
 			}
 			else if (CHECK_ARG(QStringLiteral("-portable")))
